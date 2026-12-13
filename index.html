@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teka Watak</title>
+<meta name="description" content="Permainan teka siapa untuk majlis persaraan Mr Wong.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B222B">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  /* Layout: one centered column. "Urus" is the organizer's panel; "Skrin" is the big stage for the projector. */
+  :root {
+    --bg: #F2F7F6; --fg: #0F2F39; --muted: #4F6B74; --card: #FFFFFF; --line: #CBDEDB;
+    --accent: #0C7A8D; --accent-fg: #FFFFFF; --gold: #E0A416; --gold-fg: #2A1D00; --danger: #B3261E;
+    --font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B222B; --fg: #E9F4F3; --muted: #9DB8BE; --card: #11323E; --line: #1F4856;
+      --accent: #5CC8D8; --accent-fg: #06222A; --gold: #F2C14E; --gold-fg: #2A1D00; --danger: #FFB4AB;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.5;
+    padding-block: max(20px, env(safe-area-inset-top, 0px)) max(40px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  .brand { font-weight: 700; font-size: 1.15rem; }
+  .brand small { display: block; font-weight: 400; color: var(--muted); font-size: .82rem; }
+  nav { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+  nav a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: .9rem; padding: 6px 16px; border-radius: 999px; }
+  nav a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  h1 { font-size: clamp(1.7rem, 6vw, 2.4rem); line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+  .panel h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  textarea, input[type=text] {
+    width: 100%; font: inherit; font-size: 1rem; padding: 12px 14px; color: var(--fg);
+    background: var(--bg); border: 2px solid var(--line); border-radius: 12px;
+  }
+  textarea { resize: vertical; }
+  textarea:focus, input[type=text]:focus { border-color: var(--accent); outline: none; }
+  .hint { color: var(--muted); font-size: .88rem; margin: 6px 0 0; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 12px;
+    background: var(--accent); color: var(--accent-fg); padding: 12px 20px; font-size: 1rem;
+  }
+  button.gold { background: var(--gold); color: var(--gold-fg); }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .count { color: var(--muted); font-weight: 500; }
+  #mlist { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+  #mlist li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  #mlist li.used .tx { color: var(--muted); text-decoration: line-through; }
+  #mlist .tx { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+  #mlist img.th { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+  #mlist input.nm { flex: 1 1 150px; width: auto; min-width: 0; font-size: .9rem; padding: 6px 10px; border-radius: 8px; }
+  #mlist button { padding: 6px 12px; font-size: .85rem; flex: none; }
+  details summary { cursor: pointer; font-weight: 600; }
+
+  /* stage */
+  .stage { text-align: center; }
+  .cardbox {
+    margin: 0 auto 24px; width: min(100%, 560px); min-height: 300px; border-radius: 24px;
+    display: grid; place-items: center; padding: 28px; border: 3px solid var(--gold); background: var(--card);
+  }
+  .cardbox.back { background: var(--accent); color: var(--accent-fg); }
+  .cardbox .big { font-size: clamp(4.5rem, 22vw, 9rem); font-weight: 700; line-height: 1; }
+  .cardbox .lab { font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; opacity: .85; }
+  .cardbox .lab + .trait { margin-top: 16px; }
+  .cardbox .trait { font-size: clamp(1.8rem, 8vw, 3.4rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
+  .cardbox .answer { font-size: clamp(2rem, 9vw, 4.2rem); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; animation: pop .45s ease-out; }
+  .cardbox .answer.small { font-size: clamp(1.4rem, 6vw, 2rem); }
+  .cardbox .face { display: block; width: min(100%, 440px); aspect-ratio: 1; border-radius: 24px; object-fit: cover; border: 4px solid var(--gold); margin: 0 auto 16px; animation: pop .45s ease-out; }
+  .cardbox .empty { color: var(--muted); font-size: 1.1rem; }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .cardbox .answer, .cardbox .face { animation: none; } }
+  .stage button.main { font-size: 1.25rem; padding: 16px 32px; }
+  .adm { margin-top: 40px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .adm button { font-size: .85rem; padding: 8px 14px; }
+  .warn { color: var(--danger); font-weight: 500; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">Teka Watak<small>Majlis persaraan Mr Wong</small></div>
+    <nav aria-label="Paparan">
+      <a href="#urus" id="nav-urus">Urus</a>
+      <a href="#skrin" id="nav-skrin">Skrin</a>
+    </nav>
+  </header>
+
+  <!-- Organizer view -->
+  <section id="v-urus" aria-labelledby="h-urus">
+    <h1 id="h-urus">Urus kad</h1>
+    <p class="lead">Masukkan nama, watak dan gambar setiap orang. Semua disimpan dalam telefon ini sahaja. Jangan buka halaman ini depan Mr Wong.</p>
+
+    <div class="panel">
+      <h2>1. Tampal nama dan watak</h2>
+      <p class="hint" style="margin:0 0 10px">Satu orang setiap baris. Format: Nama | Watak</p>
+      <label for="bulk" class="sr" style="position:absolute;left:-9999px">Senarai nama dan watak</label>
+      <textarea id="bulk" rows="7" placeholder="Ali | Suara microphone, jalan laju&#10;Siti | Kaki kopi nombor satu"></textarea>
+      <div class="row"><button type="button" id="bulk-add">Tambah semua</button></div>
+      <p class="hint" id="bulk-msg" role="status"></p>
+    </div>
+
+    <div class="panel">
+      <h2>2. Muat naik gambar muka</h2>
+      <p class="hint" style="margin:0 0 10px">Pilih banyak gambar sekali gus. Nama fail mesti sama dengan nama, contohnya Ali.jpg untuk Ali. Atau tambah satu per satu pada senarai di bawah.</p>
+      <div class="row" style="margin-top:0"><button type="button" class="ghost" id="photo-bulk">Pilih gambar</button></div>
+      <input type="file" id="photo-files" accept="image/*" multiple hidden>
+      <p class="hint" id="photo-msg" role="status"></p>
+    </div>
+
+    <div class="panel">
+      <h2>3. Semak senarai <span class="count" id="m-count"></span></h2>
+      <p class="hint" style="margin:0">Betulkan nama pada kotak kecil. Perubahan tersimpan sendiri.</p>
+      <ul id="mlist"></ul>
+      <details style="margin-top:20px">
+        <summary>Padam semua data</summary>
+        <p class="hint">Ini membuang semua nama, watak dan gambar daripada telefon ini.</p>
+        <div class="row"><button type="button" class="ghost danger" id="wipe">Padam semua</button></div>
+      </details>
+    </div>
+    <p class="hint warn" id="nostore" hidden>Telefon ini tak benarkan penyimpanan. Data akan hilang bila halaman ditutup. Cuba buka dalam Chrome biasa, bukan tab sulit.</p>
+  </section>
+
+  <!-- Stage view -->
+  <section id="v-skrin" class="stage" hidden aria-labelledby="h-skrin">
+    <h1 id="h-skrin" style="margin-bottom:4px">Teka siapa?</h1>
+    <p class="count" id="s-count" style="margin:0 0 16px"></p>
+    <div class="cardbox back" id="card" aria-live="polite"></div>
+    <div id="s-actions"></div>
+    <div class="adm"><button class="ghost" id="reset" type="button">Mula semula (semua kad kembali)</button></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var idb = null, docs = [], urls = {};
+  var current = null, revealed = false, drawn = 0;
+
+  /* ---------- storage (IndexedDB, one device only) ---------- */
+  function openDB() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error('no idb'));
+      var r = indexedDB.open('teka-watak', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('watak', { keyPath: 'id' }); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function store(mode) { return idb.transaction('watak', mode).objectStore('watak'); }
+  function req(q) { return new Promise(function (res, rej) { q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); }
+  function dbAll() { return idb ? req(store('readonly').getAll()) : Promise.resolve([]); }
+  function dbPut(d) { return idb ? req(store('readwrite').put(d)) : Promise.resolve(); }
+  function dbDel(id) { return idb ? req(store('readwrite').delete(id)) : Promise.resolve(); }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function photoURL(d) {
+    if (!d.photo) return '';
+    var u = urls[d.id];
+    if (!u || u.blob !== d.photo) { u = urls[d.id] = { blob: d.photo, url: URL.createObjectURL(d.photo) }; }
+    return u.url;
+  }
+  function byId(id) { return docs.filter(function (d) { return d.id === id; })[0]; }
+  function save(d) { return dbPut(d).catch(function () { $('nostore').hidden = false; }); }
+
+  /* ---------- routing ---------- */
+  function route() {
+    var skrin = location.hash === '#skrin';
+    $('v-urus').hidden = skrin; $('v-skrin').hidden = !skrin;
+    if (skrin) { $('nav-skrin').setAttribute('aria-current', 'page'); $('nav-urus').removeAttribute('aria-current'); }
+    else { $('nav-urus').setAttribute('aria-current', 'page'); $('nav-skrin').removeAttribute('aria-current'); }
+    render();
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------- organizer ---------- */
+  function parseLine(l) {
+    var m = l.match(/^([^|:\t]{1,40}?)\s*[|:\t]\s*(.+)$/);
+    return m ? { name: m[1].trim(), text: m[2].trim() } : { name: '', text: l };
+  }
+  $('bulk-add').addEventListener('click', function () {
+    var msg = $('bulk-msg');
+    var lines = $('bulk').value.split(/\r?\n/).map(function (l) { return l.trim().replace(/\s+/g, ' ').slice(0, 180); })
+      .filter(Boolean).map(parseLine);
+    if (!lines.length) { msg.textContent = 'Tampal sekurang-kurangnya satu baris dahulu.'; return; }
+    var t = Date.now();
+    var added = lines.map(function (p, i) { return { id: newId(), name: p.name, text: p.text, photo: null, picked: false, at: t + i }; });
+    added.forEach(function (d) { docs.push(d); });
+    Promise.all(added.map(save)).then(function () {
+      $('bulk').value = '';
+      var nn = added.filter(function (d) { return !d.name; }).length;
+      msg.textContent = added.length + ' kad ditambah.' + (nn ? ' ' + nn + ' belum ada nama. Isi nama dalam senarai di bawah.' : '');
+      render();
+    });
+  });
+
+  function resizeImage(file) {
+    return createImageBitmap(file).then(function (bmp) {
+      var max = 640, sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      var c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error('resize')); }, 'image/jpeg', 0.86); });
+    });
+  }
+  function setPhoto(file, id) {
+    var d = byId(id); if (!d) return Promise.reject(new Error('missing'));
+    return resizeImage(file).then(function (blob) { d.photo = blob; return save(d); });
+  }
+  function norm(s) { return s.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  $('photo-bulk').addEventListener('click', function () { $('photo-files').click(); });
+  $('photo-files').addEventListener('change', function () {
+    var files = Array.prototype.slice.call($('photo-files').files), msg = $('photo-msg');
+    if (!files.length) return;
+    var map = {}; docs.forEach(function (d) { if (d.name) map[norm(d.name)] = d; });
+    var jobs = [], miss = [];
+    files.forEach(function (f) { var d = map[norm(f.name)]; if (d) jobs.push({ f: f, d: d }); else miss.push(f.name); });
+    var ok = 0, fail = 0;
+    msg.textContent = 'Memproses ' + jobs.length + ' gambar…';
+    jobs.reduce(function (p, j) {
+      return p.then(function () { return setPhoto(j.f, j.d.id).then(function () { ok++; }, function () { fail++; }); });
+    }, Promise.resolve()).then(function () {
+      $('photo-files').value = '';
+      msg.textContent = ok + ' gambar dipadankan.' + (fail ? ' ' + fail + ' gagal.' : '') +
+        (miss.length ? ' Tak padan: ' + miss.join(', ') + '. Guna butang pada senarai untuk yang ini.' : '');
+      render();
+    });
+  });
+
+  function renderList() {
+    var ul = $('mlist'); ul.textContent = '';
+    $('m-count').textContent = docs.length ? '(' + docs.length + ' kad)' : '';
+    if (!docs.length) {
+      var li0 = document.createElement('li'); var e = document.createElement('span'); e.className = 'tx';
+      e.textContent = 'Belum ada kad. Tampal senarai di atas.'; li0.appendChild(e); ul.appendChild(li0); return;
+    }
+    docs.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (d) {
+      var li = document.createElement('li'); if (d.picked) li.className = 'used';
+      if (d.photo) { var th = document.createElement('img'); th.className = 'th'; th.alt = ''; th.src = photoURL(d); li.appendChild(th); }
+      var s = document.createElement('span'); s.className = 'tx'; s.textContent = d.text; li.appendChild(s);
+      var nm = document.createElement('input'); nm.type = 'text'; nm.className = 'nm'; nm.maxLength = 40;
+      nm.placeholder = 'Nama (jawapan)'; nm.value = d.name; nm.setAttribute('aria-label', 'Nama untuk watak ' + d.text);
+      nm.addEventListener('change', function () { d.name = nm.value.trim().replace(/\s+/g, ' '); save(d); });
+      li.appendChild(nm);
+      var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'ghost'; fb.textContent = d.photo ? 'Tukar gambar' : 'Tambah gambar';
+      var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true;
+      fb.addEventListener('click', function () { fi.click(); });
+      fi.addEventListener('change', function () {
+        if (!fi.files[0]) return;
+        fb.disabled = true; fb.textContent = 'Memproses…';
+        setPhoto(fi.files[0], d.id).then(render, function () { fb.textContent = 'Gagal, cuba lagi'; fb.disabled = false; });
+      });
+      li.appendChild(fb); li.appendChild(fi);
+      var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'ghost'; rb.textContent = 'Buang';
+      rb.addEventListener('click', function () {
+        docs = docs.filter(function (x) { return x.id !== d.id; });
+        if (urls[d.id]) { URL.revokeObjectURL(urls[d.id].url); delete urls[d.id]; }
+        dbDel(d.id).catch(function () {}).then(render);
+      });
+      li.appendChild(rb);
+      ul.appendChild(li);
+    });
+  }
+  $('wipe').addEventListener('click', function () {
+    var b = $('wipe');
+    if (b.dataset.sure !== '1') {
+      b.dataset.sure = '1'; b.textContent = 'Tekan sekali lagi untuk sahkan';
+      setTimeout(function () { b.dataset.sure = ''; b.textContent = 'Padam semua'; }, 4000); return;
+    }
+    b.dataset.sure = ''; b.textContent = 'Padam semua';
+    var ids = docs.map(function (d) { return d.id; });
+    docs = []; current = null; revealed = false; drawn = 0;
+    Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k].url); }); urls = {};
+    Promise.all(ids.map(function (id) { return dbDel(id).catch(function () {}); })).then(render);
+  });
+
+  /* ---------- stage ---------- */
+  function unpicked() { return docs.filter(function (d) { return !d.picked; }); }
+  function pickRandom() {
+    var pool = unpicked(); if (!pool.length) return;
+    var buf = new Uint32Array(1); crypto.getRandomValues(buf);
+    var d = pool[buf[0] % pool.length];
+    drawn += 1; current = { id: d.id, n: drawn }; revealed = false; renderStage();
+  }
+  function reveal() {
+    if (!current) return;
+    revealed = true;
+    var d = byId(current.id); if (d) { d.picked = true; save(d); }
+    renderStage();
+  }
+  function next() { current = null; revealed = false; renderStage(); }
+  function mkBtn(label, cls, fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
+    b.addEventListener('click', fn); return b;
+  }
+  function renderStage() {
+    if ($('v-skrin').hidden) return;
+    var card = $('card'), act = $('s-actions'); card.textContent = ''; act.textContent = '';
+    var left = unpicked().length;
+    $('s-count').textContent = docs.length + ' kad · ' + left + ' belum dibuka';
+    var d = current ? byId(current.id) : null;
+    if (!d) {
+      if (!docs.length) {
+        card.className = 'cardbox'; var p = document.createElement('div'); p.className = 'empty';
+        p.textContent = 'Belum ada kad. Tambah dahulu pada tab Urus.'; card.appendChild(p); return;
+      }
+      if (!left) {
+        card.className = 'cardbox'; var q = document.createElement('div'); q.className = 'answer';
+        q.textContent = 'Semua kad dah habis. Terima kasih, Mr Wong!'; card.appendChild(q); return;
+      }
+      card.className = 'cardbox back';
+      var w0 = document.createElement('div');
+      var big = document.createElement('div'); big.className = 'big'; big.textContent = '?';
+      var l2 = document.createElement('div'); l2.className = 'lab'; l2.textContent = 'Kad dalam kotak';
+      w0.appendChild(big); w0.appendChild(l2); card.appendChild(w0);
+      act.appendChild(mkBtn('Pilih satu kad', 'gold main', pickRandom));
+      return;
+    }
+    if (!revealed) {
+      card.className = 'cardbox back';
+      var w = document.createElement('div');
+      var l3 = document.createElement('div'); l3.className = 'lab'; l3.textContent = 'Kad ' + current.n + ' · siapa watak ni?';
+      var t3 = document.createElement('div'); t3.className = 'trait'; t3.textContent = d.text;
+      w.appendChild(l3); w.appendChild(t3); card.appendChild(w);
+      act.appendChild(mkBtn('Tunjuk jawapan', 'gold main', reveal));
+    } else {
+      card.className = 'cardbox';
+      var wr = document.createElement('div');
+      if (d.photo) { var fc = document.createElement('img'); fc.className = 'face'; fc.alt = d.name || ''; fc.src = photoURL(d); wr.appendChild(fc); }
+      var a = document.createElement('div'); a.className = d.photo ? 'answer small' : 'answer';
+      a.textContent = d.name || '(nama belum diisi)'; wr.appendChild(a); card.appendChild(wr);
+      var rest = unpicked().length;
+      act.appendChild(mkBtn(rest ? 'Kad seterusnya' : 'Habis', 'main', next));
+    }
+  }
+  $('reset').addEventListener('click', function () {
+    var b = $('reset');
+    if (b.dataset.sure !== '1') {
+      b.dataset.sure = '1'; b.textContent = 'Tekan sekali lagi untuk sahkan';
+      setTimeout(function () { b.dataset.sure = ''; b.textContent = 'Mula semula (semua kad kembali)'; }, 4000); return;
+    }
+    b.dataset.sure = ''; b.textContent = 'Mula semula (semua kad kembali)';
+    var changed = docs.filter(function (d) { return d.picked; });
+    changed.forEach(function (d) { d.picked = false; });
+    Promise.all(changed.map(save)).then(function () { current = null; revealed = false; drawn = 0; render(); });
+  });
+
+  function render() { renderList(); renderStage(); }
+
+  /* ---------- start ---------- */
+  route();
+  openDB().then(function (db) { idb = db; return dbAll(); })
+    .then(function (rows) { docs = rows.map(function (d) { d.photo = d.photo || null; d.name = d.name || ''; return d; }); render(); })
+    .catch(function () { $('nostore').hidden = false; render(); });
+  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>

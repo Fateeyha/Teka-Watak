@@ -1,0 +1,17 @@
+{
+  "name": "Teka Watak",
+  "short_name": "Teka Watak",
+  "description": "Permainan teka siapa untuk majlis persaraan Mr Wong.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B222B",
+  "theme_color": "#0B222B",
+  "lang": "ms",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
